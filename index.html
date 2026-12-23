@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>GM Livreur</title>
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#091A2F">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="GM Livreur">
+  <link rel="apple-touch-icon" href="icone-180.png">
+  <link rel="icon" href="icone-192.png">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    [hidden] { display: none !important; }
+    html, body { height: 100%; }
+    body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; background: #091A2F; color: #111; }
+    button, input, a.bouton { font: inherit; }
+    button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid #A9D1F1; outline-offset: 2px; }
+
+    /* L'appli */
+    #appli { position: fixed; inset: 0; display: flex; flex-direction: column; padding-top: env(safe-area-inset-top); background: #091A2F; }
+    #barre { flex: none; height: 48px; display: flex; align-items: center; gap: 10px; padding: 0 6px 0 14px; color: #fff; font-weight: 600; font-size: 17px; }
+    #barre img { width: 28px; height: 28px; border-radius: 7px; }
+    #barre span { flex: 1; }
+    #barre button { width: 48px; height: 48px; border: 0; background: none; color: #fff; font-size: 24px; line-height: 1; }
+    #cadre { flex: 1; min-height: 0; position: relative; background: #F5F2EB; }
+    #cadre iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+    #attente { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 24px; background: #F5F2EB; font-size: 17px; line-height: 1.5; }
+    #menu { position: absolute; right: 8px; top: calc(env(safe-area-inset-top) + 50px); z-index: 2; background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 8px 30px rgba(0,0,0,.3); min-width: 250px; }
+    #menu button, #menu a { display: block; width: 100%; padding: 15px 18px; border: 0; background: none; text-align: left; font-size: 16px; color: #111; text-decoration: none; }
+    #menu > * + * { border-top: 1px solid #eee !important; }
+
+    /* Accueil et installation */
+    #accueil { min-height: 100%; display: flex; flex-direction: column; align-items: center; padding: calc(env(safe-area-inset-top) + 36px) 20px 40px; }
+    #accueil > img { width: 104px; height: 104px; border-radius: 24px; box-shadow: 0 0 0 1px rgba(255,255,255,.18); }
+    #accueil h1 { color: #fff; font-size: 27px; margin: 16px 0 4px; }
+    #bonjour { color: #C4D3E3; font-size: 17px; margin-bottom: 24px; text-align: center; }
+    .carte { width: 100%; max-width: 420px; background: #F5F2EB; border-radius: 18px; padding: 22px 20px; }
+    .carte h2 { font-size: 19px; margin-bottom: 12px; }
+    .carte ol { padding-left: 24px; font-size: 17px; line-height: 1.45; }
+    .carte li + li { margin-top: 10px; }
+    .carte p { font-size: 16px; line-height: 1.5; margin-top: 12px; }
+    .bouton { display: block; width: 100%; border: 0; border-radius: 12px; background: #091A2F; color: #fff; font-weight: 600; font-size: 17px; padding: 15px; margin-top: 16px; text-align: center; text-decoration: none; }
+    .bouton.clair { background: none; color: #C4D3E3; font-weight: 500; max-width: 420px; text-decoration: underline; }
+    .carte label { display: block; font-size: 16px; line-height: 1.45; margin-bottom: 10px; }
+    .carte input { width: 100%; font-size: 16px; padding: 14px; border: 1px solid #A9B4C0; border-radius: 12px; background: #fff; }
+    #erreur { color: #A3123A; }
+    svg.partage { width: 19px; height: 19px; vertical-align: -3px; }
+  </style>
+</head>
+<body>
+  <main id="accueil" hidden>
+    <img src="icone-192.png" alt="">
+    <h1>GM Livreur</h1>
+    <p id="bonjour">Les livraisons de Grand Monde Business</p>
+
+    <section class="carte" id="installer-iphone" hidden>
+      <h2>Installer sur ton iPhone</h2>
+      <ol>
+        <li>Ouvre cette page dans <b>Safari</b>.</li>
+        <li>Touche <b>Partager</b> <svg class="partage" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg>. S'il n'est pas visible, touche d'abord les trois points.</li>
+        <li>Descends et choisis <b>Sur l'écran d'accueil</b>.</li>
+        <li>Touche <b>Ajouter</b>.</li>
+        <li>Ouvre <b>GM Livreur</b> avec sa nouvelle icône.</li>
+      </ol>
+    </section>
+
+    <section class="carte" id="installer-android" hidden>
+      <h2>Installer sur ton téléphone</h2>
+      <button class="bouton" id="btn-installer" hidden>INSTALLER L'APPLI</button>
+      <ol id="etapes-android">
+        <li>Ouvre cette page dans <b>Chrome</b>.</li>
+        <li>Touche les <b>trois points</b> en haut à droite.</li>
+        <li>Choisis <b>Ajouter à l'écran d'accueil</b>, puis <b>Installer</b>.</li>
+        <li>Ouvre <b>GM Livreur</b> avec sa nouvelle icône.</li>
+      </ol>
+    </section>
+
+    <section class="carte" id="installee" hidden>
+      <h2>C'est installé ✅</h2>
+      <p>Ferme cette page et ouvre <b>GM Livreur</b> avec son icône.</p>
+    </section>
+
+    <form class="carte" id="saisie" hidden>
+      <label for="lien">Colle ici le lien que la boutique t'a envoyé :</label>
+      <input id="lien" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <p id="erreur" role="alert" hidden>Ce lien n'est pas le bon. Copie tout le message reçu de la boutique et colle-le ici.</p>
+      <button class="bouton">OUVRIR MES LIVRAISONS</button>
+    </form>
+
+    <button class="bouton clair" id="btn-sans-installer" hidden>Ouvrir sans installer</button>
+  </main>
+
+  <div id="appli" hidden>
+    <header id="barre">
+      <img src="icone-192.png" alt="">
+      <span>GM Livreur</span>
+      <button id="btn-menu" aria-label="Menu" aria-expanded="false">⋮</button>
+    </header>
+    <div id="cadre"><p id="attente" role="status"></p></div>
+    <nav id="menu" hidden>
+      <button id="m-actualiser">Actualiser</button>
+      <a id="m-navigateur" target="_blank" rel="noopener">Ouvrir dans le navigateur</a>
+      <button id="m-lien">Changer de lien</button>
+    </nav>
+  </div>
+
+  <script src="lien.js"></script>
+  <script>
+    var $ = function(id) { return document.getElementById(id); };
+    var CLE = 'gmLivreurLien';
+    var iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+    var installee = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+
+    // iPhone : l'appli installée ne voit pas ce que Safari a gardé. Sans manifeste, l'icône
+    // rouvre l'adresse complète, donc le lien personnel du livreur (après le #) la suit.
+    if (!iphone) {
+      var m = document.createElement('link'); m.rel = 'manifest'; m.href = 'manifest.json'; document.head.appendChild(m);
+    }
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function() {});
+
+    function lire() { try { return lireLien(localStorage.getItem(CLE) || ''); } catch (e) { return null; } }
+    function garder(l) { try { localStorage.setItem(CLE, lienInstallable('', l)); } catch (e) {} }
+
+    var lien = lireLien(location.hash);
+    if (lien) garder(lien); else lien = lire();
+
+    function montrerAccueil(changer) {
+      $('appli').hidden = true; $('accueil').hidden = false;
+      var aInstaller = !!lien && !installee && !changer;
+      $('saisie').hidden = aInstaller;
+      $('installer-iphone').hidden = !(aInstaller && iphone);
+      $('installer-android').hidden = !(aInstaller && !iphone);
+      $('btn-sans-installer').hidden = !aInstaller;
+      if (lien) $('bonjour').textContent = 'Bonjour ' + lien.nom;
+    }
+
+    var minuteur;
+    function charger() {
+      var ancien = document.querySelector('#cadre iframe'); if (ancien) ancien.remove();
+      clearTimeout(minuteur);
+      $('attente').hidden = false;
+      if (navigator.onLine === false) { $('attente').textContent = "Pas de connexion Internet. L'appli s'ouvrira dès que la connexion revient."; return; }
+      $('attente').textContent = 'Ouverture de tes livraisons...';
+      minuteur = setTimeout(function() { $('attente').textContent = "La connexion est lente. Patiente encore, ou touche ⋮ puis « Actualiser »."; }, 20000);
+      var f = document.createElement('iframe');
+      f.title = 'Mes livraisons';
+      // autorisations transmises à l'appli : partager un reçu, copier, prendre une photo
+      f.allow = 'web-share *; clipboard-write *; camera *';
+      f.onload = function() { clearTimeout(minuteur); $('attente').hidden = true; };
+      f.src = adresseAppli(lien);
+      $('cadre').appendChild(f);
+    }
+    function ouvrirAppli() {
+      $('accueil').hidden = true; $('appli').hidden = false;
+      $('m-navigateur').href = adresseAppli(lien);
+      charger();
+    }
+    window.addEventListener('online', function() { if (!$('appli').hidden && !document.querySelector('#cadre iframe')) charger(); });
+
+    function menu(ouvert) { $('menu').hidden = !ouvert; $('btn-menu').setAttribute('aria-expanded', ouvert); }
+    $('btn-menu').onclick = function() { menu($('menu').hidden); };
+    window.addEventListener('blur', function() { menu(false); }); // toucher l'appli referme le menu
+    $('m-navigateur').onclick = function() { menu(false); };
+    $('m-actualiser').onclick = function() { menu(false); charger(); };
+    $('m-lien').onclick = function() { menu(false); $('lien').value = ''; montrerAccueil(true); };
+
+    $('saisie').onsubmit = function(e) {
+      e.preventDefault();
+      var l = lireLien($('lien').value);
+      $('erreur').hidden = !!l;
+      if (!l) return;
+      lien = l; garder(l);
+      history.replaceState(null, '', lienInstallable('', l));
+      if (installee) ouvrirAppli(); else montrerAccueil();
+    };
+    $('btn-sans-installer').onclick = ouvrirAppli;
+
+    var invitation;
+    window.addEventListener('beforeinstallprompt', function(e) {
+      e.preventDefault(); invitation = e;
+      $('btn-installer').hidden = false; $('etapes-android').hidden = true;
+    });
+    $('btn-installer').onclick = function() {
+      if (!invitation) return;
+      invitation.prompt(); invitation = null;
+      $('btn-installer').hidden = true; $('etapes-android').hidden = false;
+    };
+    window.addEventListener('appinstalled', function() {
+      if (!$('appli').hidden) return;
+      $('installer-android').hidden = true; $('installee').hidden = false;
+    });
+    window.addEventListener('hashchange', function() { if (lireLien(location.hash)) location.reload(); });
+
+    if (lien && installee) ouvrirAppli(); else montrerAccueil();
+  </script>
+</body>
+</html>

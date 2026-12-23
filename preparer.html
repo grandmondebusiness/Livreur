@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Préparer le lien d'un livreur</title>
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" href="icone-192.png">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    [hidden] { display: none !important; }
+    body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; background: #F5F2EB; color: #111; padding: 32px 20px; }
+    main { max-width: 460px; margin: 0 auto; }
+    h1 { font-size: 25px; margin-bottom: 10px; }
+    p { font-size: 16px; line-height: 1.5; }
+    label { display: block; font-weight: 600; margin: 22px 0 8px; }
+    input, textarea { width: 100%; font: inherit; font-size: 16px; padding: 13px; border: 1px solid #A9B4C0; border-radius: 12px; background: #fff; }
+    textarea { height: 170px; resize: vertical; margin-top: 22px; }
+    button { width: 100%; font: inherit; font-weight: 600; font-size: 17px; padding: 15px; margin-top: 14px; border: 0; border-radius: 12px; background: #091A2F; color: #fff; }
+    #erreur { color: #A3123A; margin-top: 14px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Préparer le lien d'un livreur</h1>
+    <p>Rien n'est enregistré ici : le lien est fabriqué dans ton téléphone.</p>
+    <form id="f">
+      <label for="app">Lien de ton appli (il finit par /exec)</label>
+      <input id="app" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+      <label for="nom">Nom du livreur, écrit comme dans l'appli</label>
+      <input id="nom" autocomplete="off" required>
+      <button>PRÉPARER LE MESSAGE</button>
+      <p id="erreur" role="alert" hidden>Ce lien n'est pas le bon. Il commence par https://script.google.com/macros/s/ et finit par /exec.</p>
+    </form>
+    <div id="resultat" hidden>
+      <textarea id="message" readonly aria-label="Message pour le livreur"></textarea>
+      <button id="envoyer">ENVOYER</button>
+      <button id="copier">COPIER LE MESSAGE</button>
+    </div>
+  </main>
+  <script src="lien.js"></script>
+  <script>
+    var $ = function(id) { return document.getElementById(id); };
+    $('f').onsubmit = function(e) {
+      e.preventDefault();
+      var nom = $('nom').value.trim();
+      var l = lireLien($('app').value.trim().split('?')[0] + '?livreur=' + encodeURIComponent(nom));
+      $('erreur').hidden = !!l; $('resultat').hidden = !l;
+      if (!l) return;
+      $('message').value = 'Bonjour ' + nom + ", voici ton application de livraison :\n" + lienInstallable(new URL('./', location.href).href, l) +
+        "\n\nOuvre le lien et suis les étapes pour l'installer. Ce lien est personnel, ne le partage pas.";
+      $('copier').textContent = 'COPIER LE MESSAGE';
+    };
+    $('envoyer').onclick = function() {
+      var t = $('message').value, wa = function() { window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank'); };
+      if (navigator.share) navigator.share({ text: t }).catch(function(e) { if (e.name !== 'AbortError') wa(); }); else wa();
+    };
+    $('copier').onclick = function() {
+      var ok = function() { $('copier').textContent = 'COPIÉ ✅'; };
+      if (navigator.clipboard) navigator.clipboard.writeText($('message').value).then(ok, function() { $('message').select(); });
+      else $('message').select();
+    };
+  </script>
+</body>
+</html>
