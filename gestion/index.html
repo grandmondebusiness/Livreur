@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>GM Business</title>
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#021A4A">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="GM Business">
+  <link rel="apple-touch-icon" href="icone-180.png">
+  <link rel="icon" href="icone-192.png">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    [hidden] { display: none !important; }
+    html, body { height: 100%; }
+    body { font: 17px/1.45 -apple-system, 'Segoe UI', Roboto, system-ui, sans-serif; background: #021A4A; color: #0A0A0F; }
+    button { font: inherit; cursor: pointer; }
+    button:focus-visible { outline: 3px solid #4F8DFF; outline-offset: 2px; }
+    .btn { display: block; width: 100%; min-height: 54px; border: 0; border-radius: 27px; background: #021A4A; color: #fff; font-weight: 700; padding: 12px 18px; }
+    .btn.clair { background: none; color: #fff; border: 1.5px solid #7F93C4; }
+
+    #gestion { position: fixed; inset: 0; padding-top: env(safe-area-inset-top); }
+    #cadre { position: relative; width: 100%; height: 100%; }
+    #cadre iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #EFF2F8; }
+    #attente { position: absolute; inset: 0; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; padding: 28px; background: #021A4A; color: #fff; text-align: center; }
+    #attente img { width: 116px; height: 116px; border-radius: 26px; }
+    #attente .btn { max-width: 280px; background: #fff; color: #021A4A; }
+
+    #accueil { min-height: 100%; max-width: 460px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 34px) 18px 40px; color: #fff; }
+    #accueil > img { width: 104px; height: 104px; border-radius: 24px; display: block; }
+    #accueil h1 { font-size: 32px; line-height: 1.15; margin: 18px 0 6px; }
+    #accueil > p { color: #C6D1EA; margin-bottom: 22px; }
+    .carte { background: #fff; color: #0A0A0F; border-radius: 16px; padding: 20px 18px; margin-bottom: 14px; }
+    .carte h2 { font-size: 20px; margin-bottom: 10px; }
+    .carte ol { padding-left: 24px; }
+    .carte li + li { margin-top: 9px; }
+    svg.partage { width: 19px; height: 19px; vertical-align: -3px; }
+  </style>
+</head>
+<body>
+  <main id="accueil" hidden>
+    <img src="icone-192.png" alt="">
+    <h1>GM Business</h1>
+    <p>La gestion de la boutique : stock, ventes, livraisons et trésorerie. Réservée au gestionnaire.</p>
+
+    <section class="carte" id="installer-iphone" hidden>
+      <h2>Installer sur ton iPhone</h2>
+      <ol>
+        <li>Ouvre cette page dans <b>Safari</b>.</li>
+        <li>Touche <b>Partager</b> <svg class="partage" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg>. S'il n'est pas visible, touche d'abord les trois points.</li>
+        <li>Descends et choisis <b>Sur l'écran d'accueil</b>.</li>
+        <li>Touche <b>Ajouter</b>.</li>
+      </ol>
+    </section>
+
+    <section class="carte" id="installer-android" hidden>
+      <h2>Installer sur ton téléphone</h2>
+      <button class="btn" id="btn-installer" hidden>Installer GM Business</button>
+      <ol id="etapes-android">
+        <li>Ouvre cette page dans <b>Chrome</b>.</li>
+        <li>Touche les <b>trois points</b> en haut à droite.</li>
+        <li>Choisis <b>Ajouter à l'écran d'accueil</b>, puis <b>Installer</b>.</li>
+      </ol>
+    </section>
+
+    <section class="carte" id="installee" hidden>
+      <h2>GM Business est installée</h2>
+      <p>Ouvre-la avec son icône, sur l'écran de ton téléphone.</p>
+    </section>
+
+    <section class="carte" id="sans-lien" hidden>
+      <h2>Il manque une partie du lien</h2>
+      <p>Dans l'appli de gestion, ouvre Réglages, puis « Installer GM Business », et copie le lien.</p>
+    </section>
+
+    <button class="btn clair" id="btn-entrer" hidden>Entrer sans installer</button>
+  </main>
+
+  <div id="gestion" hidden><div id="cadre">
+    <div id="attente" role="status"><img src="icone-192.png" alt=""><p id="texte-attente"></p><button class="btn" id="btn-reessayer" hidden>Réessayer</button></div>
+  </div></div>
+
+  <script>
+    // Page publique : l'identifiant de l'appli n'est pas écrit ici, il est dans le lien copié
+    // depuis les Réglages, après le # : https://…/gestion/#app=IDENTIFIANT
+    var $ = function(id) { return document.getElementById(id); };
+    var CLE = 'gmBusinessApp';
+    var iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+    var installee = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+
+    // iPhone : sans manifeste, l'icône rouvre l'adresse complète, avec la partie après le #
+    if (!iphone) { var m = document.createElement('link'); m.rel = 'manifest'; m.href = 'manifest.json'; document.head.appendChild(m); }
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function() {});
+
+    function lire(cle) { try { return localStorage.getItem(cle); } catch (e) { return null; } }
+    function ecrire(cle, v) { try { localStorage.setItem(cle, v); } catch (e) {} }
+    var app = (location.hash.match(/^#app=([\w-]{20,})/) || [])[1];
+    if (app) ecrire(CLE, app); else app = lire(CLE);
+
+    // Rien de la gestion n'est gardé ici : ni mot de passe, ni chiffres. L'appli prévient seulement qu'elle est affichée.
+    window.addEventListener('message', function(e) {
+      var dedans = false;
+      try { dedans = e.source !== window && e.source.top === window; } catch (x) {}
+      if (dedans && e.data && e.data.gmBusiness === 'pret' && /^https:\/\/([\w-]+\.)*(googleusercontent|script\.google)\.com$/.test(e.origin)) montrer();
+    });
+
+    var minuteur;
+    function montrer() { clearTimeout(minuteur); $('attente').hidden = true; }
+    function attendre(texte, reessayer) { $('attente').hidden = false; $('texte-attente').textContent = texte; $('btn-reessayer').hidden = !reessayer; }
+    function charger() {
+      var ancien = document.querySelector('#cadre iframe'); if (ancien) ancien.remove();
+      clearTimeout(minuteur);
+      if (navigator.onLine === false) { attendre("Pas de connexion Internet. L'appli s'ouvrira dès qu'elle revient.", true); return; }
+      attendre('Ouverture de GM Business...', false);
+      minuteur = setTimeout(function() { attendre('La connexion est lente. Patiente encore ou réessaie.', true); }, 20000);
+      var f = document.createElement('iframe');
+      f.title = 'GM Business';
+      f.allow = 'web-share *; clipboard-write *; camera *';
+      // l'appli dit « pret » dès qu'elle s'affiche ; sinon on montre quand même ce que Google a répondu
+      f.onload = function() { setTimeout(function() { if (f.isConnected) montrer(); }, 5000); };
+      f.src = 'https://script.google.com/macros/s/' + app + '/exec?gestion=1';
+      $('cadre').appendChild(f);
+    }
+    function entrer() { $('accueil').hidden = true; $('gestion').hidden = false; charger(); }
+    $('btn-entrer').onclick = entrer;
+    $('btn-reessayer').onclick = charger;
+    window.addEventListener('online', function() { if (!$('gestion').hidden && !document.querySelector('#cadre iframe')) charger(); });
+    window.addEventListener('hashchange', function() { if (/^#app=/.test(location.hash)) location.reload(); });
+
+    var invitation;
+    window.addEventListener('beforeinstallprompt', function(e) { e.preventDefault(); invitation = e; $('btn-installer').hidden = false; $('etapes-android').hidden = true; });
+    $('btn-installer').onclick = function() {
+      if (!invitation) return;
+      invitation.prompt(); invitation = null;
+      $('btn-installer').hidden = true; $('etapes-android').hidden = false;
+    };
+    window.addEventListener('appinstalled', function() { $('installer-android').hidden = true; $('installee').hidden = false; });
+
+    if (app && installee) entrer();
+    else {
+      $('accueil').hidden = false;
+      $('installer-iphone').hidden = !(app && iphone); $('installer-android').hidden = !(app && !iphone);
+      $('sans-lien').hidden = !!app; $('btn-entrer').hidden = !app;
+    }
+  </script>
+</body>
+</html>
