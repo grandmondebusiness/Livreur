@@ -27,7 +27,8 @@
     .btn { display: block; width: 100%; min-height: 54px; border: 0; border-radius: 27px; background: #021A4A; color: #fff; font-weight: 700; padding: 12px 18px; }
     .btn.clair { background: none; color: #fff; border: 1.5px solid #7F93C4; }
 
-    #boutique { position: fixed; inset: 0; padding: env(safe-area-inset-top) 0 min(env(safe-area-inset-bottom), 18px); background: #021A4A; }
+    #boutique { position: fixed; inset: 0; padding-top: env(safe-area-inset-top); background: #021A4A; }
+    #bords { position: fixed; left: 0; top: 0; width: 0; visibility: hidden; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
     /* dans la boutique, les bords de l'écran sont blancs comme la page */
     body.clair, .clair #boutique, .clair #cadre iframe { background: #fff; }
     #cadre { position: relative; width: 100%; height: 100%; }
@@ -86,6 +87,7 @@
     <button class="btn clair" id="btn-entrer" hidden>Entrer sans installer</button>
   </main>
 
+  <div id="bords" aria-hidden="true"></div>
   <div id="boutique" hidden><div id="cadre">
     <div id="attente" role="status"><img src="icone-192.png" alt=""><p id="texte-attente"></p><button class="btn" id="btn-reessayer" hidden>Réessayer</button></div>
   </div></div>
@@ -115,13 +117,23 @@
       try { dedans = e.source !== window && e.source.top === window; } catch (x) {}
       if (!dedans || !d || !/^https:\/\/([\w-]+\.)*(googleusercontent|script\.google)\.com$/.test(e.origin)) return;
       var memoire = {}; try { memoire = JSON.parse(lire('gmBoutique:' + app)) || {}; } catch (x) {}
-      if (d.gmBoutique === 'pret') { e.source.postMessage({ gmBoutique: 'memoire', valeurs: memoire }, e.origin); montrer(); }
+      if (d.gmBoutique === 'pret') { e.source.postMessage({ gmBoutique: 'memoire', valeurs: memoire, bas: Math.min(bords().bas, 18) }, e.origin); montrer(); }
       if (d.gmBoutique === 'fond') {
         document.body.classList.toggle('clair', !!d.clair);
         document.querySelector('meta[name="theme-color"]').content = d.clair ? '#FFFFFF' : '#021A4A';
       }
       if (d.gmBoutique === 'garder' && CLES.indexOf(d.cle) >= 0) { memoire[d.cle] = d.valeur; ecrire('gmBoutique:' + app, JSON.stringify(memoire)); }
     });
+
+    // iPhone, appli installée : la page peut s'arrêter avant le bas de l'écran (il manque la hauteur
+    // de la barre de l'heure). On la prolonge alors jusqu'au bord, jamais plus loin.
+    function bords() { var s = getComputedStyle($('bords')); return { haut: parseFloat(s.paddingTop) || 0, bas: parseFloat(s.paddingBottom) || 0 }; }
+    function ajuster() {
+      var manque = screen.height - innerHeight, haut = bords().haut;
+      var court = iphone && installee && innerHeight > innerWidth && haut > 0 && manque > 0 && manque <= haut + 2;
+      $('boutique').style.bottom = court ? -manque + 'px' : '';
+    }
+    ajuster(); window.addEventListener('resize', ajuster); window.addEventListener('load', ajuster);
 
     var minuteur;
     function montrer() { clearTimeout(minuteur); $('attente').hidden = true; }
