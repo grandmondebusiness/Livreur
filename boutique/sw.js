@@ -1,6 +1,6 @@
 // Garde une copie de la page d'accueil pour qu'elle s'ouvre même sans Internet.
 // Les modèles, eux, viennent toujours en direct de la boutique : rien n'est gardé ici.
-var CACHE = 'gm-boutique-2';
+var CACHE = 'gm-boutique-3';
 var FICHIERS = ['./', 'manifest.json', 'icone-180.png', 'icone-192.png', 'icone-512.png'];
 
 self.addEventListener('install', function(e) {
