@@ -117,7 +117,7 @@
       try { dedans = e.source !== window && e.source.top === window; } catch (x) {}
       if (!dedans || !d || !/^https:\/\/([\w-]+\.)*(googleusercontent|script\.google)\.com$/.test(e.origin)) return;
       var memoire = {}; try { memoire = JSON.parse(lire('gmBoutique:' + app)) || {}; } catch (x) {}
-      if (d.gmBoutique === 'pret') { e.source.postMessage({ gmBoutique: 'memoire', valeurs: memoire, bas: Math.min(bords().bas, 18) }, e.origin); montrer(); }
+      if (d.gmBoutique === 'pret') { e.source.postMessage({ gmBoutique: 'memoire', valeurs: memoire, bas: margeBas() }, e.origin); montrer(); }
       if (d.gmBoutique === 'fond') {
         document.body.classList.toggle('clair', !!d.clair);
         document.querySelector('meta[name="theme-color"]').content = d.clair ? '#FFFFFF' : '#021A4A';
@@ -125,15 +125,13 @@
       if (d.gmBoutique === 'garder' && CLES.indexOf(d.cle) >= 0) { memoire[d.cle] = d.valeur; ecrire('gmBoutique:' + app, JSON.stringify(memoire)); }
     });
 
-    // iPhone, appli installée : la page peut s'arrêter avant le bas de l'écran (il manque la hauteur
-    // de la barre de l'heure). On la prolonge alors jusqu'au bord, jamais plus loin.
-    function bords() { var s = getComputedStyle($('bords')); return { haut: parseFloat(s.paddingTop) || 0, bas: parseFloat(s.paddingBottom) || 0 }; }
-    function ajuster() {
-      var manque = screen.height - innerHeight, haut = bords().haut;
-      var court = iphone && installee && innerHeight > innerWidth && haut > 0 && manque > 0 && manque <= haut + 2;
-      $('boutique').style.bottom = court ? -manque + 'px' : '';
+    // iPhone, appli installée avec l'ancien réglage : la page s'arrête avant le bas de l'écran (il manque la
+    // hauteur de la barre de l'heure) et rien ne s'affiche plus loin. Ne pas la prolonger : le bas serait coupé.
+    // Elle finit alors au-dessus de la barre de l'iPhone : pas besoin de marge en bas.
+    function margeBas() {
+      var s = getComputedStyle($('bords')), haut = parseFloat(s.paddingTop) || 0, manque = screen.height - innerHeight;
+      return haut > 0 && manque >= haut - 2 && innerHeight > innerWidth ? 0 : Math.min(parseFloat(s.paddingBottom) || 0, 18);
     }
-    ajuster(); window.addEventListener('resize', ajuster); window.addEventListener('load', ajuster);
 
     var minuteur;
     function montrer() { clearTimeout(minuteur); $('attente').hidden = true; }
