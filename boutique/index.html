@@ -92,6 +92,7 @@
     <div id="attente" role="status"><img src="icone-192.png" alt=""><p id="texte-attente"></p><button class="btn" id="btn-reessayer" hidden>Réessayer</button></div>
   </div></div>
 
+  <script src="../notif.js"></script>
   <script>
     // Page publique : l'identifiant de l'appli n'est pas écrit ici, il est dans le lien envoyé aux
     // clients, après le # : https://…/boutique/#app=IDENTIFIANT
@@ -165,6 +166,7 @@
     };
     window.addEventListener('appinstalled', function() { $('installer-android').hidden = true; $('installee').hidden = false; });
 
+    if (window.notifications) notifications('boutique');
     if (app && installee) entrer();
     else {
       $('accueil').hidden = false;

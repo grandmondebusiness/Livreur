@@ -1,7 +1,8 @@
 // Garde une copie de la page d'accueil pour qu'elle s'ouvre même sans Internet.
 // Les livraisons, elles, viennent toujours en direct de l'appli : rien n'est gardé ici.
-var CACHE = 'gm-livreur-2';
-var FICHIERS = ['./', 'manifest.json', 'lien.js', 'icone-180.png', 'icone-192.png', 'icone-512.png'];
+var CACHE = 'gm-livreur-3';
+importScripts('notif-sw.js');
+var FICHIERS = ['./', 'notif.js', 'manifest.json', 'lien.js', 'icone-180.png', 'icone-192.png', 'icone-512.png'];
 
 self.addEventListener('install', function(e) {
   e.waitUntil(caches.open(CACHE).then(function(c) { return c.addAll(FICHIERS); }).then(function() { return self.skipWaiting(); }));
@@ -15,7 +16,7 @@ self.addEventListener('activate', function(e) {
 self.addEventListener('fetch', function(e) {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
   e.respondWith(fetch(e.request).then(function(r) {
-    if (r.ok) { var copie = r.clone(); e.waitUntil(caches.open(CACHE).then(function(c) { return c.put(e.request, copie); })); }
+    if (r.ok && !new URL(e.request.url).search) { var copie = r.clone(); e.waitUntil(caches.open(CACHE).then(function(c) { return c.put(e.request, copie); })); }
     return r;
   }).catch(function() {
     return caches.match(e.request, { ignoreSearch: true }).then(function(r) { return r || Response.error(); });
