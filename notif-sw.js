@@ -38,6 +38,7 @@
   });
   self.addEventListener('message', function(e) {
     if (!e.data || e.data.gmNotif !== 'vu') return;
-    e.waitUntil(Promise.all([compter(function() { return 0; }), self.registration.getNotifications().then(function(l) { l.forEach(function(n) { n.close(); }); }).catch(function() {})]));
+    // le chiffre repart de zéro ; les notifications non touchées restent, comme celles des autres applis
+    e.waitUntil(compter(function() { return 0; }));
   });
 })();

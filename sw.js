@@ -1,6 +1,6 @@
 // Garde une copie de la page d'accueil pour qu'elle s'ouvre même sans Internet.
 // Les livraisons, elles, viennent toujours en direct de l'appli : rien n'est gardé ici.
-var CACHE = 'gm-livreur-3';
+var CACHE = 'gm-livreur-4';
 importScripts('notif-sw.js');
 var FICHIERS = ['./', 'notif.js', 'manifest.json', 'lien.js', 'icone-180.png', 'icone-192.png', 'icone-512.png'];
 

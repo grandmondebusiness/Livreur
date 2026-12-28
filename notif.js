@@ -90,7 +90,7 @@ function notifications(nom) {
   function envoyerVers() { if (vers && cadre) { dire({ gmNotif: 'ouvrir', vers: vers }); vers = ''; } }
   var q = location.search.match(/[?&]ouvrir=([^&]*)/);
   if (q) { try { vers = decodeURIComponent(q[1]); } catch (e) {} history.replaceState(null, '', location.pathname + location.hash); }
-  // L'appli est ouverte : le chiffre rouge et les notifications déjà vues disparaissent
+  // L'appli est ouverte : le chiffre rouge disparaît, les notifications non touchées restent
   function vu() {
     if (document.hidden || !('serviceWorker' in navigator)) return;
     try { if (navigator.clearAppBadge) navigator.clearAppBadge().catch(function() {}); } catch (e) {}
