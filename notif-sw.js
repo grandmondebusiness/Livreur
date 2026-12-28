@@ -1,7 +1,7 @@
 // Partie « notifications » des trois applis, chargée par le sw.js de chacune : affiche la notification
 // même quand l'appli est fermée, et compte celles qui n'ont pas encore été vues (chiffre rouge).
 (function() {
-  var MEMOIRE = 'gmnotif-compte', ADRESSE = new URL('compte-notifications', self.registration.scope).href, suite = Promise.resolve();
+  var MEMOIRE = 'gmnotif-compte', ADRESSE = new URL('compte-notifications', self.registration.scope).href, TOUCHEE = new URL('notification-touchee', self.registration.scope).href, suite = Promise.resolve();
   function compter(action) { // une à la fois : deux notifications reçues ensemble comptent pour deux
     return suite = suite.then(function() { return caches.open(MEMOIRE); }).then(function(c) {
       return c.match(ADRESSE).then(function(r) { return r ? r.text() : '0'; }).then(function(t) {
@@ -23,16 +23,21 @@
       if (l.some(function(c) { return c.visibilityState === 'visible'; })) return;
       return compter(function(n) { return n + 1; }).then(function(n) { return self.navigator.setAppBadge && self.navigator.setAppBadge(n); });
     }).catch(function() {});
-    var montrer = self.registration.showNotification(d.t || 'Grand Monde Business', { body: d.c || 'Touchez pour voir.', icon: 'icone-192.png', data: { vers: d.v || '' }, lang: 'fr' });
+    var options = { body: d.c || 'Touchez pour voir.', icon: 'icone-192.png', data: { vers: d.v || '' }, lang: 'fr' };
+    // photo du modèle : affichée par Android, ignorée par l'iPhone
+    if (/^[\w-]{20,80}$/.test(d.i || '')) options.image = 'https://drive.google.com/thumbnail?id=' + d.i + '&sz=w800';
+    var montrer = self.registration.showNotification(d.t || 'Grand Monde Business', options);
     e.waitUntil(Promise.all([montrer, chiffre]));
   });
   self.addEventListener('notificationclick', function(e) {
     e.notification.close();
-    var vers = e.notification.data && e.notification.data.vers || '';
-    e.waitUntil(fenetres().then(function(l) {
-      var c = l[0];
-      if (!c) return self.clients.openWindow('./' + (vers ? '?ouvrir=' + encodeURIComponent(vers) : ''));
-      c.postMessage({ gmNotif: 'ouvrir', vers: vers });
+    // Gardée un instant : l'appli la retrouve même si le téléphone l'ouvre sans lui transmettre l'adresse demandée
+    var n = e.notification, d = { gmNotif: 'ouvrir', vers: n.data && n.data.vers || '', titre: n.title, texte: n.body, quand: Date.now() };
+    var gardee = caches.open(MEMOIRE).then(function(c) { return c.put(TOUCHEE, new Response(JSON.stringify(d))); }).catch(function() {});
+    e.waitUntil(Promise.all([fenetres(), gardee]).then(function(r) {
+      var c = r[0][0];
+      if (!c) return self.clients.openWindow('./' + (d.vers ? '?ouvrir=' + encodeURIComponent(d.vers) : ''));
+      c.postMessage(d);
       return c.focus();
     }));
   });

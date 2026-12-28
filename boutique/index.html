@@ -112,7 +112,7 @@
 
     // Compte et panier du client, gardés sur son téléphone. Ils sont rangés par identifiant :
     // un faux lien (autre identifiant) ne peut pas lire ceux de la vraie boutique.
-    var CLES = ['compteCatalogue', 'panierCatalogue', 'pointureCatalogue', 'etatsVus'];
+    var CLES = ['compteCatalogue', 'panierCatalogue', 'pointureCatalogue', 'etatsVus', 'messagesVus'];
     window.addEventListener('message', function(e) {
       var d = e.data, dedans = false;
       try { dedans = e.source !== window && e.source.top === window; } catch (x) {}

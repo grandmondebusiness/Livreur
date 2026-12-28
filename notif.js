@@ -5,7 +5,7 @@
 function notifications(nom) {
   var iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
   var installee = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
-  var MEMOIRE = 'gmNotif:' + nom, SEMAINE = 7 * 86400000, cadre = null, cle = '', qui = '', vers = '';
+  var MEMOIRE = 'gmNotif:' + nom, SEMAINE = 7 * 86400000, cadre = null, cle = '', qui = '', touchee = null, derniere = 0;
   function lire() { try { return JSON.parse(localStorage.getItem(MEMOIRE)) || {}; } catch (e) { return {}; } }
   function noter(x) { var m = lire(); Object.keys(x).forEach(function(k) { m[k] = x[k]; }); try { localStorage.setItem(MEMOIRE, JSON.stringify(m)); } catch (e) {} }
   function dire(x) { x.gmNotif = x.gmNotif || 'etat'; if (cadre) try { cadre.source.postMessage(x, cadre.origin); } catch (e) {} }
@@ -87,17 +87,27 @@ function notifications(nom) {
   });
 
   // Notification touchée : l'appli ouvre le bon écran, tout de suite ou après le code
-  function envoyerVers() { if (vers && cadre) { dire({ gmNotif: 'ouvrir', vers: vers }); vers = ''; } }
+  function envoyerVers() { if (touchee && cadre) { dire({ gmNotif: 'ouvrir', vers: String(touchee.vers || ''), titre: touchee.titre || '', texte: touchee.texte || '' }); touchee = null; } }
+  function recevoir(d) { if (d.quand && d.quand <= derniere) return; derniere = d.quand || derniere; touchee = d; envoyerVers(); }
+  // la notification touchée est aussi gardée par le téléphone (voir notif-sw.js) : lue une seule fois
+  function chercher() {
+    if (!('caches' in window)) return;
+    var adresse = new URL('notification-touchee', new URL('./', location.href)).href;
+    caches.open('gmnotif-compte').then(function(c) {
+      return c.match(adresse).then(function(r) { return r && r.json().then(function(d) { return c.delete(adresse).then(function() { if (Date.now() - d.quand < 120000) recevoir(d); }); }); });
+    }).catch(function() {});
+  }
   var q = location.search.match(/[?&]ouvrir=([^&]*)/);
-  if (q) { try { vers = decodeURIComponent(q[1]); } catch (e) {} history.replaceState(null, '', location.pathname + location.hash); }
+  if (q) { try { touchee = { vers: decodeURIComponent(q[1]) }; } catch (e) {} history.replaceState(null, '', location.pathname + location.hash); }
   // L'appli est ouverte : le chiffre rouge disparaît, les notifications non touchées restent
   function vu() {
     if (document.hidden || !('serviceWorker' in navigator)) return;
+    chercher();
     try { if (navigator.clearAppBadge) navigator.clearAppBadge().catch(function() {}); } catch (e) {}
     navigator.serviceWorker.ready.then(function(s) { if (s.active) s.active.postMessage({ gmNotif: 'vu' }); }).catch(function() {});
   }
   if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function(e) {
-    if (e.data && e.data.gmNotif === 'ouvrir') { vers = String(e.data.vers || ''); envoyerVers(); }
+    if (e.data && e.data.gmNotif === 'ouvrir') { recevoir(e.data); chercher(); }
   });
   document.addEventListener('visibilitychange', vu); vu();
 }
