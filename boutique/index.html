@@ -166,8 +166,10 @@
     };
     window.addEventListener('appinstalled', function() { $('installer-android').hidden = true; $('installee').hidden = false; });
 
+    // lien vers un modèle ou une pointure (?ouvrir=…) : la boutique s'ouvre tout de suite, même sans l'icône
+    var demande = /[?&]ouvrir=./.test(location.search);
     if (window.notifications) notifications('boutique');
-    if (app && installee) entrer();
+    if (app && (installee || demande)) entrer();
     else {
       $('accueil').hidden = false;
       $('installer-iphone').hidden = !(app && iphone); $('installer-android').hidden = !(app && !iphone);
