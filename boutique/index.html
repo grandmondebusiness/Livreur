@@ -187,7 +187,7 @@
       var v = film = document.createElement('video'), actuel = function() { return film === v; };
       v.playsInline = true; v.setAttribute('playsinline', ''); v.poster = 'videos/installer.jpg';
       $('film').hidden = false; $('film-pause').hidden = true; $('film-son').textContent = 'Couper le son'; $('film-mot').textContent = 'La vidéo se charge...'; $('film-fermer').focus();
-      if (!iphone) v.onloadedmetadata = function() { v.currentTime = 31.2; };
+      if (!iphone) v.onloadedmetadata = function() { v.currentTime = 28.8; };
       v.onplaying = function() { if (actuel()) { $('film-mot').textContent = ''; $('film-pause').hidden = true; } };
       v.onpause = function() { if (actuel() && !v.ended) $('film-pause').hidden = false; };
       v.onended = function() { if (actuel()) fermerFilm(); };
