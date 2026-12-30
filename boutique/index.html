@@ -45,6 +45,13 @@
     .carte h2 { font-size: 20px; margin-bottom: 10px; }
     .carte ol { padding-left: 24px; }
     .carte li + li { margin-top: 9px; }
+    #voir-video { display: flex; align-items: center; gap: 16px; width: 100%; padding: 10px; margin-bottom: 14px; border: 0; border-radius: 16px; background: #F0569E; color: #0A0A0F; text-align: left; }
+    #voir-video .vignette { position: relative; flex: none; width: 84px; height: 104px; border-radius: 10px; overflow: hidden; } #voir-video img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 45%; display: block; }
+    #voir-video b { display: block; font-size: 19px; line-height: 1.25; } .lire { position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; background: #021A4A; display: flex; align-items: center; justify-content: center; } .lire svg { width: 20px; height: 20px; margin-left: 3px; fill: #fff; }
+    #film { position: fixed; inset: 0; z-index: 5; background: #021A4A; } #film video { width: 100%; height: 100%; object-fit: contain; display: block; }
+    #film .haut { position: absolute; z-index: 1; left: 14px; right: 14px; top: calc(env(safe-area-inset-top) + 14px); display: flex; justify-content: space-between; } #film .haut button { min-height: 44px; padding: 0 18px; border: 0; border-radius: 22px; background: #fff; color: #0A0A0F; font-weight: 600; box-shadow: 0 2px 10px rgba(2,14,40,.4); } #film #film-fermer { width: 44px; padding: 0; } #film-fermer svg { width: 20px; height: 20px; display: block; margin: auto; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+    #film .lire { width: 76px; height: 76px; margin: -38px 0 0 -38px; background: #DB2777; pointer-events: none; } #film .lire svg { width: 32px; height: 32px; }
+    #film-mot { position: absolute; left: 24px; right: 24px; top: 40%; color: #fff; text-align: center; }
     svg.partage { width: 19px; height: 19px; vertical-align: -3px; }
   </style>
 </head>
@@ -53,6 +60,8 @@
     <img src="icone-192.png" alt="">
     <h1>GM Boutique</h1>
     <p>Babouches et sandales à Kinshasa. Voyez les modèles et commandez depuis votre téléphone.</p>
+
+    <button id="voir-video" hidden><span class="vignette"><img src="videos/installer.jpg" alt=""><span class="lire"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3.5v17L20.5 12z"/></svg></span></span><span><b>Voir comment installer</b>En vidéo, étape par étape</span></button>
 
     <section class="carte" id="installer-iphone" hidden>
       <h2>Installer sur votre iPhone</h2>
@@ -86,6 +95,11 @@
 
     <button class="btn clair" id="btn-entrer" hidden>Entrer sans installer</button>
   </main>
+
+  <div id="film" role="dialog" aria-modal="true" aria-label="Comment installer GM Boutique, en vidéo" hidden>
+    <div class="haut"><button id="film-son">Couper le son</button><button id="film-fermer" aria-label="Fermer la vidéo"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
+    <div id="film-place" style="height:100%"></div><span class="lire" id="film-pause" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3.5v17L20.5 12z"/></svg></span><p id="film-mot" role="status"></p>
+  </div>
 
   <div id="bords" aria-hidden="true"></div>
   <div id="boutique" hidden><div id="cadre">
@@ -164,7 +178,27 @@
       invitation.prompt(); invitation = null;
       $('btn-installer').hidden = true; $('etapes-android').hidden = false;
     };
-    window.addEventListener('appinstalled', function() { $('installer-android').hidden = true; $('installee').hidden = false; });
+    window.addEventListener('appinstalled', function() { $('voir-video').hidden = true; $('installer-android').hidden = true; $('installee').hidden = false; });
+
+    // vidéo d'installation, dans la page ; sur Android elle commence à sa partie
+    var film;
+    function fermerFilm() { var v = film; film = null; if (v) { v.pause(); v.removeAttribute('src'); v.load(); v.remove(); } $('film').hidden = true; $('voir-video').focus({ preventScroll: true }); }
+    $('voir-video').onclick = function() {
+      var v = film = document.createElement('video'), actuel = function() { return film === v; };
+      v.playsInline = true; v.setAttribute('playsinline', ''); v.poster = 'videos/installer.jpg';
+      $('film').hidden = false; $('film-pause').hidden = true; $('film-son').textContent = 'Couper le son'; $('film-mot').textContent = 'La vidéo se charge...'; $('film-fermer').focus();
+      if (!iphone) v.onloadedmetadata = function() { v.currentTime = 31.2; };
+      v.onplaying = function() { if (actuel()) { $('film-mot').textContent = ''; $('film-pause').hidden = true; } };
+      v.onpause = function() { if (actuel() && !v.ended) $('film-pause').hidden = false; };
+      v.onended = function() { if (actuel()) fermerFilm(); };
+      v.onerror = function() { if (actuel()) $('film-mot').textContent = "La vidéo ne s'est pas chargée. Vérifiez votre connexion et réessayez."; };
+      v.onclick = function() { if (v.paused) v.play().catch(function() {}); else v.pause(); };
+      $('film-place').innerHTML = ''; $('film-place').appendChild(v); v.src = 'videos/installer.mp4';
+      var p = v.play(); if (p) p.catch(function(e) { if (actuel() && e.name === 'NotAllowedError') { $('film-mot').textContent = ''; $('film-pause').hidden = false; } });
+    };
+    $('film-fermer').onclick = fermerFilm;
+    $('film-son').onclick = function() { if (!film) return; film.muted = !film.muted; this.textContent = film.muted ? 'Remettre le son' : 'Couper le son'; };
+    document.addEventListener('keydown', function(e) { if (e.key === 'Escape' && film) fermerFilm(); });
 
     // lien vers un modèle ou une pointure (?ouvrir=…) : la boutique s'ouvre tout de suite, même sans l'icône
     var demande = /[?&]ouvrir=./.test(location.search);
@@ -173,6 +207,7 @@
     else {
       $('accueil').hidden = false;
       $('installer-iphone').hidden = !(app && iphone); $('installer-android').hidden = !(app && !iphone);
+      $('voir-video').hidden = !app;
       $('sans-lien').hidden = !!app; $('btn-entrer').hidden = !app;
     }
   </script>

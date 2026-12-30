@@ -1,6 +1,6 @@
 // Garde une copie de la page d'accueil pour qu'elle s'ouvre même sans Internet.
 // Les modèles, eux, viennent toujours en direct de la boutique : rien n'est gardé ici.
-var CACHE = 'gm-boutique-9';
+var CACHE = 'gm-boutique-10';
 importScripts('../notif-sw.js');
 var FICHIERS = ['./', '../notif.js', 'manifest.json', 'icone-180.png', 'icone-192.png', 'icone-512.png'];
 
@@ -15,6 +15,7 @@ self.addEventListener('activate', function(e) {
 // Internet d'abord (toujours la dernière version), la copie seulement si la connexion manque
 self.addEventListener('fetch', function(e) {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
+  if (/\/videos\//.test(e.request.url)) return; // les vidéos ne passent pas par la copie : trop lourdes
   e.respondWith(fetch(e.request).then(function(r) {
     if (r.ok && !new URL(e.request.url).search) { var copie = r.clone(); e.waitUntil(caches.open(CACHE).then(function(c) { return c.put(e.request, copie); })); }
     return r;
