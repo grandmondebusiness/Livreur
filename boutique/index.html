@@ -27,18 +27,11 @@
     .btn { display: block; width: 100%; min-height: 54px; border: 0; border-radius: 27px; background: #021A4A; color: #fff; font-weight: 700; padding: 12px 18px; }
     .btn.clair { background: none; color: #fff; border: 1.5px solid #7F93C4; }
 
-    #boutique { position: fixed; inset: 0; padding-top: env(safe-area-inset-top); background: #021A4A; display: flex; flex-direction: column; }
-    /* proposition discrète d'ajouter l'icône, seulement pour un client déjà inscrit */
-    #icone-offre { flex: none; display: flex; align-items: center; gap: 10px; padding: 8px 4px 8px 12px; background: #F1F2F5; color: #0A0A0F; font-size: 15px; line-height: 1.25; }
-    #icone-offre img { width: 36px; height: 36px; border-radius: 9px; flex: none; }
-    #icone-offre p { flex: 1; min-width: 0; }
-    #icone-offre button { flex: none; min-height: 44px; border: 0; background: none; color: inherit; }
-    #icone-oui { padding: 0 6px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
-    #icone-non { width: 44px; } #icone-non svg { width: 18px; height: 18px; display: block; margin: auto; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+    #boutique { position: fixed; inset: 0; padding-top: env(safe-area-inset-top); background: #021A4A; }
     #bords { position: fixed; left: 0; top: 0; width: 0; visibility: hidden; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
     /* dans la boutique, les bords de l'écran sont blancs comme la page */
     body.clair, .clair #boutique, .clair #cadre iframe { background: #fff; }
-    #cadre { position: relative; width: 100%; flex: 1; min-height: 0; }
+    #cadre { position: relative; width: 100%; height: 100%; }
     #cadre iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #EFF2F8; }
     #attente { position: absolute; inset: 0; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; padding: 28px; background: #021A4A; color: #fff; text-align: center; }
     #attente img { width: 116px; height: 116px; border-radius: 26px; }
@@ -100,7 +93,7 @@
       <p>Ouvrez le lien complet reçu de Grand Monde Business sur WhatsApp.</p>
     </section>
 
-    <button class="btn clair" id="btn-entrer" hidden>Ouvrir la boutique</button>
+    <button class="btn clair" id="btn-entrer" hidden>Entrer sans installer</button>
   </main>
 
   <div id="film" role="dialog" aria-modal="true" aria-label="Comment installer GM Boutique, en vidéo" hidden>
@@ -109,9 +102,7 @@
   </div>
 
   <div id="bords" aria-hidden="true"></div>
-  <div id="boutique" hidden>
-    <div id="icone-offre" role="region" aria-label="Ajouter l'icône de GM Boutique" hidden><img src="icone-192.png" alt=""><p>Retrouvez-nous plus vite</p><button id="icone-oui">Ajouter l'icône</button><button id="icone-non" aria-label="Fermer"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
-    <div id="cadre">
+  <div id="boutique" hidden><div id="cadre">
     <div id="attente" role="status"><img src="icone-192.png" alt=""><p id="texte-attente"></p><button class="btn" id="btn-reessayer" hidden>Réessayer</button></div>
   </div></div>
 
@@ -141,7 +132,7 @@
       try { dedans = e.source !== window && e.source.top === window; } catch (x) {}
       if (!dedans || !d || !/^https:\/\/([\w-]+\.)*(googleusercontent|script\.google)\.com$/.test(e.origin)) return;
       var memoire = {}; try { memoire = JSON.parse(lire('gmBoutique:' + app)) || {}; } catch (x) {}
-      if (d.gmBoutique === 'pret') { e.source.postMessage({ gmBoutique: 'memoire', valeurs: memoire, bas: margeBas() }, e.origin); montrer(); offrirIcone(); }
+      if (d.gmBoutique === 'pret') { e.source.postMessage({ gmBoutique: 'memoire', valeurs: memoire, bas: margeBas() }, e.origin); montrer(); }
       if (d.gmBoutique === 'fond') {
         document.body.classList.toggle('clair', !!d.clair);
         document.querySelector('meta[name="theme-color"]').content = d.clair ? '#FFFFFF' : '#021A4A';
@@ -174,32 +165,7 @@
       f.src = 'https://script.google.com/macros/s/' + app + '/exec?catalogue=1&appli=1';
       $('cadre').appendChild(f);
     }
-    var clair = false;
-    function entrer() {
-      $('accueil').hidden = true; $('boutique').hidden = false; document.body.classList.toggle('clair', clair);
-      if (!document.querySelector('#cadre iframe')) charger(); // déjà ouverte derrière la page d'installation : rien à recharger
-    }
-    function montrerInstallation() {
-      clair = document.body.classList.contains('clair'); document.body.classList.remove('clair');
-      $('boutique').hidden = true; $('accueil').hidden = false; scrollTo(0, 0);
-      $('installer-iphone').hidden = !(app && iphone); $('installer-android').hidden = !(app && !iphone);
-      $('voir-video').hidden = !app;
-      $('sans-lien').hidden = !!app; $('btn-entrer').hidden = !app;
-    }
-
-    // L'icône est facultative. On la propose à un client déjà inscrit, à l'ouverture ou quand il revient de
-    // WhatsApp, jamais pendant sa commande. Refusée, elle ne revient pas avant un mois.
-    var MOIS = 30 * 86400000, CLE_ICONE = 'gmBoutiqueIcone';
-    var dansReseau = /FBAN|FBAV|Instagram|TikTok|musical_ly|Bytedance/i.test(navigator.userAgent); // ces navigateurs ne savent pas ajouter une icône
-    function offrirIcone() {
-      var m = {}; try { m = JSON.parse(lire('gmBoutique:' + app)) || {}; } catch (e) {}
-      if (installee || dansReseau || !m.compteCatalogue || Date.now() - (+lire(CLE_ICONE) || 0) < MOIS) return;
-      $('icone-offre').hidden = false;
-    }
-    function fermerOffre() { $('icone-offre').hidden = true; ecrire(CLE_ICONE, String(Date.now())); }
-    $('icone-non').onclick = fermerOffre;
-    $('icone-oui').onclick = function() { fermerOffre(); if (invitation) { invitation.prompt(); invitation = null; } else montrerInstallation(); };
-    document.addEventListener('visibilitychange', function() { if (!document.hidden && !$('boutique').hidden) offrirIcone(); });
+    function entrer() { $('accueil').hidden = true; $('boutique').hidden = false; charger(); }
     $('btn-entrer').onclick = entrer;
     $('btn-reessayer').onclick = charger;
     window.addEventListener('online', function() { if (!$('boutique').hidden && !document.querySelector('#cadre iframe')) charger(); });
@@ -234,10 +200,16 @@
     $('film-son').onclick = function() { if (!film) return; film.muted = !film.muted; this.textContent = film.muted ? 'Remettre le son' : 'Couper le son'; };
     document.addEventListener('keydown', function(e) { if (e.key === 'Escape' && film) fermerFilm(); });
 
-    // Le lien ouvre la boutique tout de suite, comme un site. La page d'installation reste au bout
-    // du lien « ?installer » et derrière « Ajouter l'icône ».
+    // lien vers un modèle ou une pointure (?ouvrir=…) : la boutique s'ouvre tout de suite, même sans l'icône
+    var demande = /[?&]ouvrir=./.test(location.search);
     if (window.notifications) notifications('boutique');
-    if (app && (installee || !/[?&]installer\b/.test(location.search))) entrer(); else montrerInstallation();
+    if (app && (installee || demande)) entrer();
+    else {
+      $('accueil').hidden = false;
+      $('installer-iphone').hidden = !(app && iphone); $('installer-android').hidden = !(app && !iphone);
+      $('voir-video').hidden = !app;
+      $('sans-lien').hidden = !!app; $('btn-entrer').hidden = !app;
+    }
   </script>
 </body>
 </html>
