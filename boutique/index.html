@@ -106,6 +106,7 @@
     <div id="attente" role="status"><img src="icone-192.png" alt=""><p id="texte-attente"></p><button class="btn" id="btn-reessayer" hidden>Réessayer</button></div>
   </div></div>
 
+  <script src="../appli.js"></script>
   <script src="../notif.js"></script>
   <script>
     // Page publique : l'identifiant de l'appli n'est pas écrit ici, il est dans le lien envoyé aux
@@ -122,7 +123,9 @@
     function lire(cle) { try { return localStorage.getItem(cle); } catch (e) { return null; } }
     function ecrire(cle, v) { try { localStorage.setItem(cle, v); } catch (e) {} }
     var app = (location.hash.match(/^#app=([\w-]{20,})/) || [])[1];
-    if (app) ecrire(CLE, app); else app = lire(CLE);
+    // un lien vers une autre appli est ignoré ; celle déjà utilisée sur ce téléphone continue de marcher
+    var gardee = lire(CLE), refuse = !!app && app !== gardee && !appliConnue(app);
+    if (app && !refuse) ecrire(CLE, app); else app = gardee;
 
     // Compte et panier du client, gardés sur son téléphone. Ils sont rangés par identifiant :
     // un faux lien (autre identifiant) ne peut pas lire ceux de la vraie boutique.

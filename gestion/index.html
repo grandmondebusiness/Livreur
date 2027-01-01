@@ -73,8 +73,8 @@
     </section>
 
     <section class="carte" id="sans-lien" hidden>
-      <h2>Il manque une partie du lien</h2>
-      <p>Dans l'appli de gestion, ouvre Réglages, puis « Installer GM Business », et copie le lien.</p>
+      <h2 id="titre-lien">Il manque une partie du lien</h2>
+      <p id="texte-lien">Dans l'appli de gestion, ouvre Réglages, puis « Installer GM Business », et copie le lien.</p>
     </section>
 
     <button class="btn clair" id="btn-entrer" hidden>Entrer sans installer</button>
@@ -84,6 +84,7 @@
     <div id="attente" role="status"><img src="icone-192.png" alt=""><p id="texte-attente"></p><button class="btn" id="btn-reessayer" hidden>Réessayer</button></div>
   </div></div>
 
+  <script src="../appli.js"></script>
   <script src="../notif.js"></script>
   <script>
     // Page publique : l'identifiant de l'appli n'est pas écrit ici, il est dans le lien copié
@@ -100,13 +101,20 @@
     function lire(cle) { try { return localStorage.getItem(cle); } catch (e) { return null; } }
     function ecrire(cle, v) { try { localStorage.setItem(cle, v); } catch (e) {} }
     var app = (location.hash.match(/^#app=([\w-]{20,})/) || [])[1];
-    if (app) ecrire(CLE, app); else app = lire(CLE);
+    // un lien vers une autre appli est ignoré ; celle déjà utilisée sur ce téléphone continue de marcher
+    var gardee = lire(CLE), refuse = !!app && app !== gardee && !appliConnue(app);
+    if (app && !refuse) ecrire(CLE, app); else app = gardee;
 
-    // Rien de la gestion n'est gardé ici : ni mot de passe, ni chiffres. L'appli prévient seulement qu'elle est affichée.
+    // Ni mot de passe ni chiffres ici. Seulement le jeton qui dit que cet appareil est reconnu (l'iPhone efface la mémoire
+    // du cadre). Il n'ouvre rien sans le mot de passe, et il est rangé par identifiant d'appli.
     window.addEventListener('message', function(e) {
       var dedans = false;
       try { dedans = e.source !== window && e.source.top === window; } catch (x) {}
-      if (dedans && e.data && e.data.gmBusiness === 'pret' && /^https:\/\/([\w-]+\.)*(googleusercontent|script\.google)\.com$/.test(e.origin)) montrer();
+      if (dedans && e.data && e.data.gmBusiness === 'pret' && /^https:\/\/([\w-]+\.)*(googleusercontent|script\.google)\.com$/.test(e.origin)) {
+        montrer();
+        e.source.postMessage({ gmBusiness: 'memoire', appareil: lire('gmBusinessAppareil:' + app) || '' }, e.origin);
+      }
+      if (dedans && e.data && e.data.gmBusiness === 'garder' && /^\w{64}$/.test(e.data.appareil || '') && /^https:\/\/([\w-]+\.)*(googleusercontent|script\.google)\.com$/.test(e.origin)) ecrire('gmBusinessAppareil:' + app, e.data.appareil);
     });
 
     var minuteur;
@@ -146,7 +154,9 @@
     else {
       $('accueil').hidden = false;
       $('installer-iphone').hidden = !(app && iphone); $('installer-android').hidden = !(app && !iphone);
-      $('sans-lien').hidden = !!app; $('btn-entrer').hidden = !app;
+      $('sans-lien').hidden = !!app;
+      if (refuse) { $('sans-lien').hidden = false; $('titre-lien').textContent = 'Ce lien n\'est pas celui de GM Business'; $('texte-lien').textContent = 'Il a été ignoré. N\'écris jamais ton mot de passe sur une page ouverte avec ce lien.'; }
+      $('btn-entrer').hidden = !app;
     }
   </script>
 </body>

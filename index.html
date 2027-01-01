@@ -108,6 +108,7 @@
     </nav>
   </div>
 
+  <script src="appli.js"></script>
   <script src="lien.js"></script>
   <script src="notif.js"></script>
   <script>
@@ -126,7 +127,9 @@
     function lire() { try { return lireLien(localStorage.getItem(CLE) || ''); } catch (e) { return null; } }
     function garder(l) { try { localStorage.setItem(CLE, lienInstallable('', l)); } catch (e) {} }
 
-    var lien = lireLien(location.hash);
+    // un lien vers une autre appli est ignoré ; celle déjà utilisée sur ce téléphone continue de marcher
+    function accepter(l) { var g = lire(); return l && (appliConnue(l.app) || (g && g.app === l.app)) ? l : null; }
+    var lien = accepter(lireLien(location.hash));
     if (lien) garder(lien); else lien = lire();
 
     function montrerAccueil(changer) {
@@ -171,7 +174,7 @@
 
     $('saisie').onsubmit = function(e) {
       e.preventDefault();
-      var l = lireLien($('lien').value);
+      var l = accepter(lireLien($('lien').value));
       $('erreur').hidden = !!l;
       if (!l) return;
       lien = l; garder(l);
@@ -194,7 +197,7 @@
       if (!$('appli').hidden) return;
       $('installer-android').hidden = true; $('installee').hidden = false;
     });
-    window.addEventListener('hashchange', function() { if (lireLien(location.hash)) location.reload(); });
+    window.addEventListener('hashchange', function() { if (accepter(lireLien(location.hash))) location.reload(); });
 
     if (window.notifications) notifications('livreur');
     if (lien && installee) ouvrirAppli(); else montrerAccueil();

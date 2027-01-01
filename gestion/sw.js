@@ -1,8 +1,8 @@
 // Garde une copie de la page d'accueil pour qu'elle s'ouvre même sans Internet.
 // Le stock et les ventes, eux, viennent toujours en direct de l'appli : rien n'est gardé ici.
-var CACHE = 'gm-business-4';
+var CACHE = 'gm-business-5';
 importScripts('../notif-sw.js');
-var FICHIERS = ['./', '../notif.js', 'manifest.json', 'icone-180.png', 'icone-192.png', 'icone-512.png'];
+var FICHIERS = ['./', '../notif.js', '../appli.js', 'manifest.json', 'icone-180.png', 'icone-192.png', 'icone-512.png'];
 
 self.addEventListener('install', function(e) {
   e.waitUntil(caches.open(CACHE).then(function(c) { return c.addAll(FICHIERS); }).then(function() { return self.skipWaiting(); }));

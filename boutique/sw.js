@@ -1,8 +1,8 @@
 // Garde une copie de la page d'accueil pour qu'elle s'ouvre même sans Internet.
 // Les modèles, eux, viennent toujours en direct de la boutique : rien n'est gardé ici.
-var CACHE = 'gm-boutique-12';
+var CACHE = 'gm-boutique-13';
 importScripts('../notif-sw.js');
-var FICHIERS = ['./', '../notif.js', 'manifest.json', 'icone-180.png', 'icone-192.png', 'icone-512.png'];
+var FICHIERS = ['./', '../notif.js', '../appli.js', 'manifest.json', 'icone-180.png', 'icone-192.png', 'icone-512.png'];
 
 self.addEventListener('install', function(e) {
   e.waitUntil(caches.open(CACHE).then(function(c) { return c.addAll(FICHIERS); }).then(function() { return self.skipWaiting(); }));
